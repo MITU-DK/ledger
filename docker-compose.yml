@@ -1,0 +1,90 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Nexus Ledger — Full Stack Docker Compose
+#
+# Services:
+#   postgres  — PostgreSQL 16 (event store + snapshot store)
+#   redis     — Redis 7 (projection cache / read model)
+#   backend   — Go HTTP server (the ledger engine)
+#   frontend  — React (Vite) app served by Nginx
+#
+# Usage:
+#   docker-compose up --build        # first run (builds images)
+#   docker-compose up                # subsequent runs (uses cache)
+#   docker-compose down -v           # stop and wipe all data
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── 1. PostgreSQL ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: ledger_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ledger
+    ports:
+      - "5434:5432"         # host:container — avoids clashing with a local Postgres on 5432
+    volumes:
+      - ledger_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ── 2. Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: ledger_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ── 3. Go Backend ────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ledger_backend
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      # DATABASE_URL: the Go server reads this to connect to Postgres.
+      # We use the Docker service name "postgres" as the hostname — Docker's
+      # internal DNS resolves it automatically.
+      DATABASE_URL: "postgres://postgres:postgres@postgres:5432/ledger?sslmode=disable"
+      # REDIS_URL: same pattern — use service name "redis".
+      REDIS_URL: "redis:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy    # wait until Postgres is actually ready
+      redis:
+        condition: service_healthy    # wait until Redis is actually ready
+    restart: unless-stopped
+
+  # ── 4. React Frontend (Nginx) ────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # VITE_API_URL is baked into the JS bundle at build time.
+        # From the browser's perspective, it hits the host machine's port 8080.
+        VITE_API_URL: "http://localhost:8080/v1"
+    container_name: ledger_frontend
+    ports:
+      - "3000:80"           # React app available at http://localhost:3000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  ledger_pgdata:            # Named volume — data persists across container restarts

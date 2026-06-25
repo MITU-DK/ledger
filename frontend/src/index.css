@@ -1,0 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    @apply bg-background text-textMain antialiased min-h-screen;
+  }
+}
+
+@layer components {
+  /* Cards — white with a clean shadow, no frosted glass */
+  .glass-card {
+    @apply bg-surface border border-border rounded-2xl shadow-sm overflow-hidden;
+  }
+
+  /* Panels — slightly off-white inner sections */
+  .glass-panel {
+    @apply bg-surfaceAlt border border-border rounded-xl;
+  }
+
+  /* Primary action button — solid blue */
+  .btn-primary {
+    @apply bg-primary hover:bg-primary/90 active:bg-primary/80 text-white font-semibold py-2 px-4 rounded-xl transition-all shadow-sm hover:shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  /* Secondary button — white with border */
+  .btn-secondary {
+    @apply bg-surface hover:bg-surfaceAlt border border-border text-textMain font-medium py-2 px-4 rounded-xl transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  /* Inputs — clean white */
+  .input-glass {
+    @apply w-full bg-surface border border-border rounded-xl px-4 py-3 text-textMain placeholder-textMuted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all;
+  }
+
+  .text-glow {
+    /* No neon glow on light theme — just strong font weight does the job */
+    font-weight: 800;
+  }
+
+  /* Subtle animation helpers */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

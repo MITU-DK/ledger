@@ -1,0 +1,24 @@
+# Git
+.git
+.gitignore
+
+# Don't copy the frontend source — it has its own Dockerfile
+frontend/
+
+# Documentation — not needed in the binary
+*.md
+docs/
+
+# Local environment — credentials should come from docker-compose env
+.env
+
+# Test files — not needed in production image
+*_test.go
+
+# k6 scripts — not part of the server
+scripts/
+
+# IDE / OS
+.vscode/
+.idea/
+*.DS_Store
